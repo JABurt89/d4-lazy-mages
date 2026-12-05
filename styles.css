@@ -309,25 +309,94 @@ button {
 }
 
 .variant-summary {
-  margin: 0 0 18px;
+  margin: 0 0 14px;
   color: var(--muted);
   font-size: 13.5px;
 }
 
-.section-heading {
+.toggle-all-btn {
+  min-height: 40px;
+  padding: 6px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 160ms var(--ease), color 160ms var(--ease), background 160ms var(--ease);
+}
+
+.toggle-all-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+/* Smooth Collapsible Primitive */
+.collapsible-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 200ms var(--ease), opacity 180ms var(--ease);
+}
+
+.is-open > .collapsible-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.collapsible-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.chev {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+  transition: transform 200ms var(--ease), color 160ms var(--ease);
+}
+
+.is-open > .section-toggle .chev,
+.is-open > .card-head .chev,
+.is-open > .sub-toggle .chev,
+.is-open > .ref-toggle .chev {
+  transform: rotate(0deg);
+  color: var(--text-soft);
+}
+
+/* Collapsible Gear/Talisman Section Header */
+.collapsible-section {
+  margin-top: 18px;
+}
+
+.collapsible-section:first-of-type {
+  margin-top: 4px;
+}
+
+.section-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 6px 2px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.section-toggle-left {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin: 22px 0 12px;
 }
 
-.section-heading:first-child {
-  margin-top: 6px;
-}
-
-.section-heading h2 {
+.section-toggle h2 {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
@@ -343,13 +412,14 @@ button {
 .cards-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: 10px;
+  align-items: start;
 }
 
 @media (min-width: 860px) {
   .cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px 12px;
   }
 }
 
@@ -357,15 +427,23 @@ button {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 14px 15px;
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  transition: border-color 160ms var(--ease), opacity 160ms var(--ease), transform 160ms var(--ease);
+  gap: 0;
+  transition: border-color 160ms var(--ease), opacity 160ms var(--ease);
+}
+
+.gear-card:hover {
+  border-color: var(--border-strong);
+}
+
+.gear-card.is-open {
+  padding: 13px 14px;
 }
 
 .gear-card.is-checked {
-  opacity: 0.62;
+  opacity: 0.6;
 }
 
 .gear-card[data-rarity="mythic"] {
@@ -382,16 +460,55 @@ button {
 
 .card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  min-height: 44px;
 }
 
 .card-title-wrap {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1;
+}
+
+.card-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.card-body-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 0;
+  transition: padding-top 200ms var(--ease);
+}
+
+.gear-card.is-open .card-body-inner {
+  padding-top: 11px;
+}
+
+.source-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gear-card.is-open .source-preview {
+  display: none;
 }
 
 .prio-badge {
@@ -408,7 +525,6 @@ button {
   font-variant-numeric: tabular-nums;
   color: var(--text-soft);
   flex-shrink: 0;
-  margin-top: 1px;
 }
 
 .card-title-meta {
@@ -1018,17 +1134,67 @@ button {
   }
 }
 
+/* Collapsible subsections in Paragon & Quick Ref */
+.sub-fold {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.sub-toggle {
+  width: 100%;
+  min-height: 38px;
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sub-toggle-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sub-fold-inner {
+  padding-top: 8px;
+}
+
 .ref-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 15px 16px;
+  padding: 13px 16px;
 }
 
-.ref-card h2 {
-  margin: 0 0 12px;
+.ref-toggle {
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+
+.ref-toggle h2 {
+  margin: 0;
   font-size: 15px;
   font-weight: 700;
+}
+
+.ref-body-inner {
+  padding-top: 12px;
 }
 
 .skill-list {
