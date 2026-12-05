@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-element="shadow">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>D4 S16 Lazy Mages — Tablet Companion</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2313161f'/%3E%3Cpath d='M32 10c-10 0-18 7.5-18 17 0 6 3 11 7 14v7c0 2.2 1.8 4 4 4h14c2.2 0 4-1.8 4-4v-7c4-3 7-8 7-14 0-9.5-8-17-18-17z' fill='%23a855f7' opacity='.22' stroke='%23c084fc' stroke-width='2.5'/%3E%3Ccircle cx='25' cy='28' r='3.5' fill='%23e9d5ff'/%3E%3Ccircle cx='39' cy='28' r='3.5' fill='%23e9d5ff'/%3E%3Cpath d='M27 42v6M32 42v6M37 42v6' stroke='%23c084fc' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>Lazy Mages</h1>
+          <span class="season-pill">S16 · Bigdaddyden76</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Guide sections">
+        <button class="nav-tab is-active" role="tab" aria-selected="true" data-tab="gear">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 4 5 1-2 5 2 6-8 4-8-4 2-6-2-5 5-1 3-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span>Gear</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="paragon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 9-9 9-9-9 9-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>
+          <span>Paragon</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="quickref">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Quick Ref</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- GEAR VIEW -->
+    <section id="view-gear" class="view is-active" aria-labelledby="tab-gear">
+      <div class="controls-bar">
+        <div class="variant-pills" id="variant-pills" role="group" aria-label="Build variants"></div>
+
+        <div class="controls-right">
+          <div class="filter-pills" id="gear-filter-pills" role="group" aria-label="Gear section filter">
+            <button class="filter-pill is-active" data-filter="all">All <span class="count">16</span></button>
+            <button class="filter-pill" data-filter="gear">Gear <span class="count">9</span></button>
+            <button class="filter-pill" data-filter="talisman">Talisman <span class="count">7</span></button>
+          </div>
+
+          <div class="progress-chip" title="Equipped checklist progress for this variant">
+            <span id="gear-progress-text">0 / 16</span>
+            <button class="icon-btn" id="reset-gear-btn" type="button" title="Reset checklist for this variant" aria-label="Reset variant checklist">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="variant-summary" id="variant-summary"></p>
+
+      <div id="gear-section-wrap">
+        <div class="section-heading">
+          <h2>Equipment &amp; Stat Priority</h2>
+          <span class="section-sub">Ordered #1 → #9 by Mobalytics slot priority</span>
+        </div>
+        <div class="cards-grid" id="gear-cards"></div>
+      </div>
+
+      <div id="talisman-section-wrap">
+        <div class="section-heading">
+          <h2>Talisman &amp; Charms</h2>
+          <span class="section-sub">Ordered #1 → #7 by Mobalytics priority</span>
+        </div>
+        <div class="cards-grid" id="talisman-cards"></div>
+      </div>
+    </section>
+
+    <!-- PARAGON VIEW -->
+    <section id="view-paragon" class="view" hidden>
+      <div class="paragon-top">
+        <div class="totals-strip" id="paragon-totals"></div>
+        <div class="progress-chip" title="Paragon leveling path nodes checked">
+          <span id="paragon-progress-text">0 / 36</span>
+          <button class="icon-btn" id="reset-paragon-btn" type="button" title="Reset Paragon node checklist" aria-label="Reset Paragon checklist">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="board-chain" id="board-chain" role="group" aria-label="Paragon board chain"></div>
+
+      <p class="paragon-note" id="paragon-attach-note"></p>
+
+      <div class="paragon-split">
+        <div class="paragon-map-card">
+          <div class="map-toolbar">
+            <div class="map-badges" id="map-badges"></div>
+            <div class="zoom-controls" role="group" aria-label="Map zoom controls">
+              <button class="zoom-btn is-active" data-zoom="1" type="button">Fit</button>
+              <button class="zoom-btn" data-zoom="1.6" type="button">1.6×</button>
+              <button class="zoom-btn" data-zoom="2.4" type="button">2.4×</button>
+              <button class="zoom-btn zoom-btn-expand" id="open-lightbox-btn" type="button" title="Fullscreen board view" aria-label="Open fullscreen board view">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="map-viewport" id="map-viewport">
+            <div class="map-stage" id="map-stage">
+              <img id="paragon-image" src="" alt="Paragon board map" draggable="false">
+            </div>
+          </div>
+          <div class="map-hint">Tap Expand for fullscreen · Drag when zoomed</div>
+        </div>
+
+        <div class="paragon-detail-card" id="paragon-detail-card"></div>
+      </div>
+    </section>
+
+    <!-- QUICK REF VIEW -->
+    <section id="view-quickref" class="view" hidden>
+      <div class="quickref-grid" id="quickref-grid"></div>
+    </section>
+  </main>
+
+  <!-- FULLSCREEN PARAGON LIGHTBOX -->
+  <div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="Paragon Board Fullscreen Viewer">
+    <div class="lightbox-bar">
+      <div class="lightbox-title" id="lightbox-title"></div>
+      <div class="lightbox-actions">
+        <button class="zoom-btn" id="lb-prev" type="button" aria-label="Previous board">‹ Prev</button>
+        <button class="zoom-btn" id="lb-next" type="button" aria-label="Next board">Next ›</button>
+        <span class="lb-sep"></span>
+        <button class="zoom-btn lb-zoom is-active" data-lb-zoom="1" type="button">Fit</button>
+        <button class="zoom-btn lb-zoom" data-lb-zoom="1.75" type="button">1.75×</button>
+        <button class="zoom-btn lb-zoom" data-lb-zoom="2.6" type="button">2.6×</button>
+        <button class="zoom-btn lb-close" id="lb-close" type="button" aria-label="Close fullscreen view">✕</button>
+      </div>
+    </div>
+    <div class="lightbox-viewport" id="lb-viewport">
+      <div class="lightbox-stage" id="lb-stage">
+        <img id="lb-image" src="" alt="Fullscreen Paragon Board" draggable="false">
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
