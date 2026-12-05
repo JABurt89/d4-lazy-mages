@@ -255,15 +255,20 @@
 
   function applyMapZoom() {
     const img = document.getElementById("paragon-image");
+    const stage = document.getElementById("map-stage");
     const viewport = document.getElementById("map-viewport");
     if (mapZoom <= 1) {
+      stage.style.width = "100%";
+      stage.style.height = "100%";
       img.style.width = "100%";
-      img.style.maxHeight = "100%";
+      img.style.height = "100%";
       viewport.style.alignItems = "center";
       viewport.style.justifyContent = "center";
     } else {
+      stage.style.width = "auto";
+      stage.style.height = "auto";
       img.style.width = `${Math.round(mapZoom * 100)}%`;
-      img.style.maxHeight = "none";
+      img.style.height = "auto";
       viewport.style.alignItems = "flex-start";
       viewport.style.justifyContent = "flex-start";
     }
@@ -411,16 +416,23 @@
 
   function applyLightboxZoom() {
     const img = document.getElementById("lb-image");
+    const stage = document.getElementById("lb-stage");
     const vp = document.getElementById("lb-viewport");
     if (lbZoom <= 1) {
-      img.style.width = "";
+      stage.style.width = "100%";
+      stage.style.height = "100%";
+      img.style.width = "100%";
+      img.style.height = "100%";
       img.style.maxWidth = "100%";
       img.style.maxHeight = "100%";
       vp.style.alignItems = "center";
       vp.style.justifyContent = "center";
     } else {
+      stage.style.width = "auto";
+      stage.style.height = "auto";
       img.style.maxWidth = "none";
       img.style.maxHeight = "none";
+      img.style.height = "auto";
       img.style.width = `${Math.round(lbZoom * 100)}%`;
       vp.style.alignItems = "flex-start";
       vp.style.justifyContent = "flex-start";
