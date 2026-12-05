@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>D4 S16 Lazy Mages — Tablet Companion</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2313161f'/%3E%3Cpath d='M32 10c-10 0-18 7.5-18 17 0 6 3 11 7 14v7c0 2.2 1.8 4 4 4h14c2.2 0 4-1.8 4-4v-7c4-3 7-8 7-14 0-9.5-8-17-18-17z' fill='%23a855f7' opacity='.22' stroke='%23c084fc' stroke-width='2.5'/%3E%3Ccircle cx='25' cy='28' r='3.5' fill='%23e9d5ff'/%3E%3Ccircle cx='39' cy='28' r='3.5' fill='%23e9d5ff'/%3E%3Cpath d='M27 42v6M32 42v6M37 42v6' stroke='%23c084fc' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -57,25 +57,41 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
+
+          <button class="toggle-all-btn" id="toggle-all-gear-btn" type="button">Expand all</button>
         </div>
       </div>
 
       <p class="variant-summary" id="variant-summary"></p>
 
-      <div id="gear-section-wrap">
-        <div class="section-heading">
-          <h2>Equipment &amp; Stat Priority</h2>
-          <span class="section-sub">Ordered #1 → #9 by Mobalytics slot priority</span>
+      <div id="gear-section-wrap" class="collapsible-section is-open">
+        <button class="section-toggle" type="button" data-section="gear" aria-expanded="true">
+          <span class="section-toggle-left">
+            <h2>Equipment &amp; Stat Priority</h2>
+            <span class="section-sub">Ordered #1 → #9 by Mobalytics slot priority</span>
+          </span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="collapsible-body">
+          <div class="collapsible-inner">
+            <div class="cards-grid" id="gear-cards"></div>
+          </div>
         </div>
-        <div class="cards-grid" id="gear-cards"></div>
       </div>
 
-      <div id="talisman-section-wrap">
-        <div class="section-heading">
-          <h2>Talisman &amp; Charms</h2>
-          <span class="section-sub">Ordered #1 → #7 by Mobalytics priority</span>
+      <div id="talisman-section-wrap" class="collapsible-section is-open">
+        <button class="section-toggle" type="button" data-section="talisman" aria-expanded="true">
+          <span class="section-toggle-left">
+            <h2>Talisman &amp; Charms</h2>
+            <span class="section-sub">Ordered #1 → #7 by Mobalytics priority</span>
+          </span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="collapsible-body">
+          <div class="collapsible-inner">
+            <div class="cards-grid" id="talisman-cards"></div>
+          </div>
         </div>
-        <div class="cards-grid" id="talisman-cards"></div>
       </div>
     </section>
 
@@ -148,7 +164,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="data.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
