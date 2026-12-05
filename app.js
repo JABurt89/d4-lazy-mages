@@ -15,13 +15,20 @@
       gearFilter: "all",
       boardId: "starter",
       gearChecks: {},
-      paragonChecks: {}
+      paragonChecks: {},
+      expandedCards: {},
+      collapsedSections: {},
+      paragonFold: { notes: true, nodes: false },
+      quickRefFold: {}
     };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaults;
       const parsed = JSON.parse(raw);
-      return Object.assign({}, defaults, parsed);
+      return Object.assign({}, defaults, parsed, {
+        paragonFold: Object.assign({}, defaults.paragonFold, parsed.paragonFold || {}),
+        quickRefFold: Object.assign({}, defaults.quickRefFold, parsed.quickRefFold || {})
+      });
     } catch (_) {
       return defaults;
     }
@@ -91,13 +98,45 @@
     document.querySelectorAll("#gear-filter-pills .filter-pill").forEach(btn => {
       btn.classList.toggle("is-active", btn.dataset.filter === state.gearFilter);
     });
-    document.getElementById("gear-section-wrap").hidden = state.gearFilter === "talisman";
-    document.getElementById("talisman-section-wrap").hidden = state.gearFilter === "gear";
+    const gearSec = document.getElementById("gear-section-wrap");
+    const talismanSec = document.getElementById("talisman-section-wrap");
+    gearSec.hidden = state.gearFilter === "talisman";
+    talismanSec.hidden = state.gearFilter === "gear";
+
+    const gearOpen = !state.collapsedSections.gear;
+    const talismanOpen = !state.collapsedSections.talisman;
+    gearSec.classList.toggle("is-open", gearOpen);
+    gearSec.querySelector(".section-toggle").setAttribute("aria-expanded", gearOpen ? "true" : "false");
+    talismanSec.classList.toggle("is-open", talismanOpen);
+    talismanSec.querySelector(".section-toggle").setAttribute("aria-expanded", talismanOpen ? "true" : "false");
+
+    updateToggleAllGearBtn();
+  }
+
+  function getVisibleCardKeys(variant) {
+    const keys = [];
+    if (state.gearFilter !== "talisman") {
+      variant.gear.forEach(g => keys.push(`${variant.id}:gear:${g.priority}`));
+    }
+    if (state.gearFilter !== "gear") {
+      variant.talisman.forEach(t => keys.push(`${variant.id}:talisman:${t.priority}`));
+    }
+    return keys;
+  }
+
+  function updateToggleAllGearBtn() {
+    const btn = document.getElementById("toggle-all-gear-btn");
+    if (!btn) return;
+    const variant = getActiveVariant();
+    const keys = getVisibleCardKeys(variant);
+    const anyOpen = keys.some(k => Boolean(state.expandedCards[k]));
+    btn.textContent = anyOpen ? "Collapse all" : "Expand all";
   }
 
   function buildCardHtml(item, groupKey, variantId) {
     const checkKey = `${variantId}:${groupKey}:${item.priority}`;
     const checked = Boolean(state.gearChecks[checkKey]);
+    const isOpen = Boolean(state.expandedCards[checkKey]);
     const src = DATA.sourcesCatalog[item.sourceKey] || {
       primary: "Endgame Drop",
       alt: "",
@@ -116,8 +155,10 @@
     };
 
     return `
-      <article class="gear-card ${checked ? "is-checked" : ""}" data-rarity="${escapeHtml(item.rarity)}">
-        <div class="card-head">
+      <article class="gear-card ${checked ? "is-checked" : ""} ${isOpen ? "is-open" : ""}"
+               data-rarity="${escapeHtml(item.rarity)}"
+               data-card-key="${escapeHtml(checkKey)}">
+        <div class="card-head" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
           <div class="card-title-wrap">
             <span class="prio-badge">#${item.priority}</span>
             <div class="card-title-meta">
@@ -126,38 +167,49 @@
                 <span class="rarity-tag ${escapeHtml(item.rarity)}">${escapeHtml(rarityLabel)}</span>
               </div>
               <h3 class="item-name ${escapeHtml(item.rarity)}">${escapeHtml(item.name)}</h3>
+              <div class="source-preview">
+                <span class="source-dot ${escapeHtml(src.kind)}" aria-hidden="true"></span>
+                <span>${escapeHtml(src.primary)}</span>
+              </div>
             </div>
           </div>
-          <button class="check-btn ${checked ? "is-checked" : ""}" type="button"
-                  data-check-key="${escapeHtml(checkKey)}"
-                  aria-label="Mark ${escapeHtml(item.name)} as acquired"
-                  aria-pressed="${checked ? "true" : "false"}">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
-
-        <div class="source-bar">
-          <div class="source-main">
-            <span class="source-primary">
-              <span class="source-dot ${escapeHtml(src.kind)}" aria-hidden="true"></span>
-              <span>${escapeHtml(src.primary)}</span>
-            </span>
-            <span class="source-verified">${escapeHtml(src.verifiedBy)}</span>
+          <div class="card-head-actions">
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <button class="check-btn ${checked ? "is-checked" : ""}" type="button"
+                    data-check-key="${escapeHtml(checkKey)}"
+                    aria-label="Mark ${escapeHtml(item.name)} as acquired"
+                    aria-pressed="${checked ? "true" : "false"}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
           </div>
-          ${src.alt ? `<div class="source-alt">${escapeHtml(src.alt)}</div>` : ""}
         </div>
 
-        <ol class="prio-list">
-          ${item.priorities.map((p, idx) => `
-            <li class="prio-row ${idx < 2 ? "is-top" : ""}">
-              <span class="prio-left">
-                <span class="prio-rank">${p.rank}</span>
-                <span class="prio-text">${escapeHtml(p.label)}</span>
-              </span>
-              <span class="kind-chip ${escapeHtml(p.kind)}">${escapeHtml(kindLabels[p.kind] || p.kind)}</span>
-            </li>
-          `).join("")}
-        </ol>
+        <div class="collapsible-body">
+          <div class="collapsible-inner card-body-inner">
+            <div class="source-bar">
+              <div class="source-main">
+                <span class="source-primary">
+                  <span class="source-dot ${escapeHtml(src.kind)}" aria-hidden="true"></span>
+                  <span>${escapeHtml(src.primary)}</span>
+                </span>
+                <span class="source-verified">${escapeHtml(src.verifiedBy)}</span>
+              </div>
+              ${src.alt ? `<div class="source-alt">${escapeHtml(src.alt)}</div>` : ""}
+            </div>
+
+            <ol class="prio-list">
+              ${item.priorities.map((p, idx) => `
+                <li class="prio-row ${idx < 2 ? "is-top" : ""}">
+                  <span class="prio-left">
+                    <span class="prio-rank">${p.rank}</span>
+                    <span class="prio-text">${escapeHtml(p.label)}</span>
+                  </span>
+                  <span class="kind-chip ${escapeHtml(p.kind)}">${escapeHtml(kindLabels[p.kind] || p.kind)}</span>
+                </li>
+              `).join("")}
+            </ol>
+          </div>
+        </div>
       </article>
     `;
   }
@@ -169,6 +221,16 @@
     ];
     const done = allItems.filter(k => state.gearChecks[k]).length;
     document.getElementById("gear-progress-text").textContent = `${done} / ${allItems.length}`;
+  }
+
+  function toggleCardOpen(cardEl) {
+    const key = cardEl.dataset.cardKey;
+    const next = !state.expandedCards[key];
+    state.expandedCards[key] = next;
+    cardEl.classList.toggle("is-open", next);
+    cardEl.querySelector(".card-head").setAttribute("aria-expanded", next ? "true" : "false");
+    saveState();
+    updateToggleAllGearBtn();
   }
 
   function renderGearView() {
@@ -185,16 +247,33 @@
     gearWrap.innerHTML = variant.gear.map(item => buildCardHtml(item, "gear", variant.id)).join("");
     talismanWrap.innerHTML = variant.talisman.map(item => buildCardHtml(item, "talisman", variant.id)).join("");
 
+    document.querySelectorAll(".gear-card .card-head").forEach(head => {
+      head.addEventListener("click", () => toggleCardOpen(head.closest(".gear-card")));
+      head.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleCardOpen(head.closest(".gear-card"));
+        }
+      });
+    });
+
     document.querySelectorAll(".check-btn[data-check-key]").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
         const key = btn.dataset.checkKey;
-        state.gearChecks[key] = !state.gearChecks[key];
+        const next = !state.gearChecks[key];
+        state.gearChecks[key] = next;
+        const card = btn.closest(".gear-card");
+        card.classList.toggle("is-checked", next);
+        btn.classList.toggle("is-checked", next);
+        btn.setAttribute("aria-pressed", next ? "true" : "false");
         saveState();
-        renderGearView();
+        renderGearProgress(variant);
       });
     });
 
     renderGearProgress(variant);
+    updateToggleAllGearBtn();
   }
 
   // PARAGON VIEW
@@ -348,35 +427,68 @@
         <span>Mobalytics #${board.mobalyticsOrder}</span>
       </div>
 
-      <ul class="path-notes">
-        ${board.pathNotes.map(note => `<li>${escapeHtml(note)}</li>`).join("")}
-      </ul>
-
-      <div class="nodes-head">
-        <h3>Leveling Path (${boardChecked}/${board.nodes.length})</h3>
-        <button class="text-btn" id="toggle-board-nodes-btn" type="button">
-          ${allChecked ? "Clear board" : "Check all"}
+      <div class="sub-fold ${!state.paragonFold.notes ? "is-open" : ""}" data-paragon-fold="notes">
+        <button class="sub-toggle" type="button" aria-expanded="${!state.paragonFold.notes ? "true" : "false"}">
+          <span>Pathing Notes</span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
+        <div class="collapsible-body">
+          <div class="collapsible-inner sub-fold-inner">
+            <ul class="path-notes">
+              ${board.pathNotes.map(note => `<li>${escapeHtml(note)}</li>`).join("")}
+            </ul>
+          </div>
+        </div>
       </div>
 
-      <div class="node-list">
-        ${board.nodes.map(n => {
-          const checked = Boolean(state.paragonChecks[n.num]);
-          return `
-            <button class="node-item ${checked ? "is-checked" : ""}" type="button" data-node-num="${n.num}">
-              <span class="node-left">
-                <span class="node-num">${n.num}</span>
-                <span class="node-name ${escapeHtml(n.type)}">${escapeHtml(n.name)}</span>
+      <div class="sub-fold ${!state.paragonFold.nodes ? "is-open" : ""}" data-paragon-fold="nodes">
+        <div class="sub-toggle-row">
+          <button class="sub-toggle" type="button" aria-expanded="${!state.paragonFold.nodes ? "true" : "false"}">
+            <span>Leveling Path (${boardChecked}/${board.nodes.length})</span>
+            <span class="sub-toggle-right">
+              <span class="text-btn" id="toggle-board-nodes-btn" role="button" tabindex="0">
+                ${allChecked ? "Clear board" : "Check all"}
               </span>
-              <span class="node-right">
-                <span class="node-type">${escapeHtml(n.type)}</span>
-                <span class="mini-check" aria-hidden="true">✓</span>
-              </span>
-            </button>
-          `;
-        }).join("")}
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
+        </div>
+        <div class="collapsible-body">
+          <div class="collapsible-inner sub-fold-inner">
+            <div class="node-list">
+              ${board.nodes.map(n => {
+                const checked = Boolean(state.paragonChecks[n.num]);
+                return `
+                  <button class="node-item ${checked ? "is-checked" : ""}" type="button" data-node-num="${n.num}">
+                    <span class="node-left">
+                      <span class="node-num">${n.num}</span>
+                      <span class="node-name ${escapeHtml(n.type)}">${escapeHtml(n.name)}</span>
+                    </span>
+                    <span class="node-right">
+                      <span class="node-type">${escapeHtml(n.type)}</span>
+                      <span class="mini-check" aria-hidden="true">✓</span>
+                    </span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
       </div>
     `;
+
+    detail.querySelectorAll(".sub-fold[data-paragon-fold] .sub-toggle").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const foldEl = btn.closest(".sub-fold");
+        const key = foldEl.dataset.paragonFold;
+        const isCurrentlyCollapsed = Boolean(state.paragonFold[key]);
+        state.paragonFold[key] = !isCurrentlyCollapsed;
+        const nowOpen = !state.paragonFold[key];
+        foldEl.classList.toggle("is-open", nowOpen);
+        btn.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+        saveState();
+      });
+    });
 
     detail.querySelectorAll(".node-item[data-node-num]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -389,13 +501,21 @@
 
     const toggleAllBtn = document.getElementById("toggle-board-nodes-btn");
     if (toggleAllBtn) {
-      toggleAllBtn.addEventListener("click", () => {
+      const handleToggleAll = e => {
+        e.stopPropagation();
         const nextVal = !allChecked;
         board.nodes.forEach(n => {
           state.paragonChecks[n.num] = nextVal;
         });
         saveState();
         renderParagonView();
+      };
+      toggleAllBtn.addEventListener("click", handleToggleAll);
+      toggleAllBtn.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleToggleAll(e);
+        }
       });
     }
 
@@ -474,53 +594,91 @@
   function renderQuickRefView() {
     const q = DATA.quickRef;
     const grid = document.getElementById("quickref-grid");
+    const openSkills = !state.quickRefFold.skills;
+    const openPowers = !state.quickRefFold.powers;
+    const openTips = !state.quickRefFold.tips;
+
     grid.innerHTML = `
-      <article class="ref-card">
-        <h2>Active Skill Bar (S16 Basic Variants)</h2>
-        <div class="skill-list">
-          ${q.skills.map(s => `
-            <div class="skill-tile">
-              <div>
-                <div class="skill-slot">${escapeHtml(s.slot)}</div>
-                <div class="skill-name">${escapeHtml(s.name)}</div>
-              </div>
-              <span class="rank-pill">Rank ${s.rank}</span>
+      <article class="ref-card ${openSkills ? "is-open" : ""}" data-quickref-fold="skills">
+        <button class="ref-toggle" type="button" aria-expanded="${openSkills ? "true" : "false"}">
+          <h2>Active Skill Bar (S16 Basic Variants)</h2>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="collapsible-body">
+          <div class="collapsible-inner ref-body-inner">
+            <div class="skill-list">
+              ${q.skills.map(s => `
+                <div class="skill-tile">
+                  <div>
+                    <div class="skill-slot">${escapeHtml(s.slot)}</div>
+                    <div class="skill-name">${escapeHtml(s.name)}</div>
+                  </div>
+                  <span class="rank-pill">Rank ${s.rank}</span>
+                </div>
+              `).join("")}
             </div>
-          `).join("")}
+          </div>
         </div>
       </article>
 
-      <article class="ref-card">
-        <h2>Prime Evil Powers</h2>
-        <ul class="tips-list">
-          ${q.primeEvilPowers.map(p => `
-            <li><strong>${escapeHtml(p.name)}</strong> — ${escapeHtml(p.note)}</li>
-          `).join("")}
-        </ul>
-        <div class="source-links">
-          <a class="ext-link" href="${escapeHtml(DATA.meta.sources.mobalytics.url)}" target="_blank" rel="noopener noreferrer">
-            Mobalytics S16 Guide ↗
-          </a>
-          <a class="ext-link" href="${escapeHtml(DATA.meta.sources.youtube.url)}" target="_blank" rel="noopener noreferrer">
-            S15 Video Guide ↗
-          </a>
+      <article class="ref-card ${openPowers ? "is-open" : ""}" data-quickref-fold="powers">
+        <button class="ref-toggle" type="button" aria-expanded="${openPowers ? "true" : "false"}">
+          <h2>Prime Evil Powers</h2>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="collapsible-body">
+          <div class="collapsible-inner ref-body-inner">
+            <ul class="tips-list">
+              ${q.primeEvilPowers.map(p => `
+                <li><strong>${escapeHtml(p.name)}</strong> — ${escapeHtml(p.note)}</li>
+              `).join("")}
+            </ul>
+            <div class="source-links">
+              <a class="ext-link" href="${escapeHtml(DATA.meta.sources.mobalytics.url)}" target="_blank" rel="noopener noreferrer">
+                Mobalytics S16 Guide ↗
+              </a>
+              <a class="ext-link" href="${escapeHtml(DATA.meta.sources.youtube.url)}" target="_blank" rel="noopener noreferrer">
+                S15 Video Guide ↗
+              </a>
+            </div>
+          </div>
         </div>
       </article>
 
-      <article class="ref-card quickref-wide">
-        <h2>Key Notes &amp; Creator Tips</h2>
-        <ul class="tips-list">
-          ${q.creatorTips.map(tip => `<li>${escapeHtml(tip)}</li>`).join("")}
-        </ul>
+      <article class="ref-card quickref-wide ${openTips ? "is-open" : ""}" data-quickref-fold="tips">
+        <button class="ref-toggle" type="button" aria-expanded="${openTips ? "true" : "false"}">
+          <h2>Key Notes &amp; Creator Tips</h2>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="collapsible-body">
+          <div class="collapsible-inner ref-body-inner">
+            <ul class="tips-list">
+              ${q.creatorTips.map(tip => `<li>${escapeHtml(tip)}</li>`).join("")}
+            </ul>
 
-        <details class="s15-details">
-          <summary>${escapeHtml(q.s15VideoNotes.title)}</summary>
-          <p>${escapeHtml(q.s15VideoNotes.summary)}</p>
-          <p><strong>Book of the Dead:</strong> ${escapeHtml(q.s15VideoNotes.bookOfTheDead)}</p>
-          <p><strong>Mercenaries:</strong> ${escapeHtml(q.s15VideoNotes.mercenaries)}</p>
-        </details>
+            <details class="s15-details">
+              <summary>${escapeHtml(q.s15VideoNotes.title)}</summary>
+              <p>${escapeHtml(q.s15VideoNotes.summary)}</p>
+              <p><strong>Book of the Dead:</strong> ${escapeHtml(q.s15VideoNotes.bookOfTheDead)}</p>
+              <p><strong>Mercenaries:</strong> ${escapeHtml(q.s15VideoNotes.mercenaries)}</p>
+            </details>
+          </div>
+        </div>
       </article>
     `;
+
+    grid.querySelectorAll(".ref-card[data-quickref-fold] .ref-toggle").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".ref-card");
+        const key = card.dataset.quickrefFold;
+        const isCurrentlyCollapsed = Boolean(state.quickRefFold[key]);
+        state.quickRefFold[key] = !isCurrentlyCollapsed;
+        const nowOpen = !state.quickRefFold[key];
+        card.classList.toggle("is-open", nowOpen);
+        btn.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+        saveState();
+      });
+    });
   }
 
   // Drag-to-pan helper for zoomed map & lightbox
@@ -565,6 +723,45 @@
         saveState();
         renderFilterPills();
       });
+    });
+
+    document.querySelectorAll(".section-toggle[data-section]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const sec = btn.dataset.section;
+        const wrap = btn.closest(".collapsible-section");
+        const nextCollapsed = !state.collapsedSections[sec];
+        state.collapsedSections[sec] = nextCollapsed;
+        const nowOpen = !nextCollapsed;
+        wrap.classList.toggle("is-open", nowOpen);
+        btn.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+        saveState();
+      });
+    });
+
+    document.getElementById("toggle-all-gear-btn").addEventListener("click", () => {
+      const variant = getActiveVariant();
+      const keys = getVisibleCardKeys(variant);
+      const anyOpen = keys.some(k => Boolean(state.expandedCards[k]));
+      const targetOpen = !anyOpen;
+
+      if (targetOpen) {
+        if (state.gearFilter !== "talisman") state.collapsedSections.gear = false;
+        if (state.gearFilter !== "gear") state.collapsedSections.talisman = false;
+      }
+
+      keys.forEach(k => {
+        state.expandedCards[k] = targetOpen;
+      });
+      saveState();
+
+      renderFilterPills();
+      document.querySelectorAll(".gear-card[data-card-key]").forEach(card => {
+        if (keys.includes(card.dataset.cardKey)) {
+          card.classList.toggle("is-open", targetOpen);
+          card.querySelector(".card-head").setAttribute("aria-expanded", targetOpen ? "true" : "false");
+        }
+      });
+      updateToggleAllGearBtn();
     });
 
     document.getElementById("reset-gear-btn").addEventListener("click", () => {
