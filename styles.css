@@ -46,6 +46,13 @@ html[data-element="cold"] {
   --accent-border: rgba(56, 189, 248, 0.38);
 }
 
+html[data-element="crimson"] {
+  --accent: #f43f5e;
+  --accent-bright: #fb7185;
+  --accent-dim: rgba(244, 63, 94, 0.14);
+  --accent-border: rgba(244, 63, 94, 0.36);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -222,6 +229,7 @@ button {
 
 .variant-pill[data-element="shadow"] .el-dot { background: #c084fc; }
 .variant-pill[data-element="cold"] .el-dot { background: #38bdf8; }
+.variant-pill[data-element="crimson"] .el-dot { background: #fb7185; }
 
 .variant-pill.is-active {
   background: var(--accent-dim);
