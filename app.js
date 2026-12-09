@@ -2,7 +2,7 @@
   "use strict";
 
   const DATA = window.BUILD_DATA;
-  const STORAGE_KEY = "d4_lazy_mages_s16_v1";
+  const STORAGE_KEY = "d4_shadow_reapers_s16_v1";
 
   const state = loadState();
   let mapZoom = 1;
@@ -11,7 +11,7 @@
   function loadState() {
     const defaults = {
       tab: "gear",
-      variantId: "shadow-basic",
+      variantId: "reapers-basic",
       gearFilter: "all",
       boardId: "starter",
       gearChecks: {},
@@ -58,7 +58,8 @@
   }
 
   function setElementTheme(element) {
-    document.documentElement.setAttribute("data-element", element === "cold" ? "cold" : "shadow");
+    const theme = element === "cold" || element === "crimson" ? element : "shadow";
+    document.documentElement.setAttribute("data-element", theme);
   }
 
   // Tab switching
@@ -90,6 +91,7 @@
         state.variantId = btn.dataset.variant;
         saveState();
         renderGearView();
+        renderParagonTotals();
       });
     });
   }
@@ -278,7 +280,8 @@
 
   // PARAGON VIEW
   function renderParagonTotals() {
-    const t = DATA.paragon.totals;
+    const variant = getActiveVariant();
+    const t = variant.paragonTotals || { points: 356, str: 151, int: 764, dex: 428, will: 301 };
     document.getElementById("paragon-totals").innerHTML = `
       <span class="stat-pill">Points <strong>${t.points}</strong></span>
       <span class="stat-pill">Str <strong>${t.str}</strong></span>
@@ -363,25 +366,27 @@
     const detail = document.getElementById("paragon-detail-card");
 
     if (!board) {
+      const variant = getActiveVariant();
+      const t = variant.paragonTotals || { points: 356 };
       img.src = DATA.paragon.overviewImage;
       img.alt = "Full 5-Board Paragon Grid Overview";
       badges.innerHTML = `
         <span class="map-badge accent">All 5 Boards</span>
-        <span class="map-badge">2 × 3 Grid Layout</span>
+        <span class="map-badge">2 × 4 Grid Layout</span>
       `;
       detail.innerHTML = `
         <div class="spec-grid">
           <div class="spec-tile is-highlight">
             <div class="k">Attach Order</div>
-            <div class="v">1 → 2 → 3 → 5 → 4</div>
+            <div class="v">1 → 2 → 5 → 3 → 4</div>
           </div>
           <div class="spec-tile">
             <div class="k">Total Points</div>
-            <div class="v">${DATA.paragon.totals.points} Spent</div>
+            <div class="v">${t.points} Spent</div>
           </div>
         </div>
         <ul class="path-notes">
-          <li><strong>Starter (North)</strong> → <strong>Cult Leader (East)</strong> → <strong>Wither (South)</strong> → <strong>Bloodbath (South)</strong> → <strong>Scent of Death</strong>.</li>
+          <li><strong>Starter (North)</strong> → <strong>Cult Leader (East)</strong> → <strong>Bloodbath (North)</strong> → <strong>Wither (North)</strong> → <strong>Scent of Death</strong>.</li>
           <li>Select any board pill above to inspect its cropped grid, rotation, glyph, and interactive node checklist.</li>
         </ul>
       `;
@@ -595,13 +600,14 @@
     const q = DATA.quickRef;
     const grid = document.getElementById("quickref-grid");
     const openSkills = !state.quickRefFold.skills;
-    const openPowers = !state.quickRefFold.powers;
-    const openTips = !state.quickRefFold.tips;
+    const openBotd = !state.quickRefFold.botd;
+    const openSets = !state.quickRefFold.sets;
+    const openSources = !state.quickRefFold.sources;
 
     grid.innerHTML = `
       <article class="ref-card ${openSkills ? "is-open" : ""}" data-quickref-fold="skills">
         <button class="ref-toggle" type="button" aria-expanded="${openSkills ? "true" : "false"}">
-          <h2>Active Skill Bar (S16 Basic Variants)</h2>
+          <h2>Active Skill Bar (Spent: 69 / 14)</h2>
           <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="collapsible-body">
@@ -621,47 +627,62 @@
         </div>
       </article>
 
-      <article class="ref-card ${openPowers ? "is-open" : ""}" data-quickref-fold="powers">
-        <button class="ref-toggle" type="button" aria-expanded="${openPowers ? "true" : "false"}">
-          <h2>Prime Evil Powers</h2>
+      <article class="ref-card ${openBotd ? "is-open" : ""}" data-quickref-fold="botd">
+        <button class="ref-toggle" type="button" aria-expanded="${openBotd ? "true" : "false"}">
+          <h2>Book of the Dead &amp; Mercenaries</h2>
           <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="collapsible-body">
           <div class="collapsible-inner ref-body-inner">
             <ul class="tips-list">
-              ${q.primeEvilPowers.map(p => `
-                <li><strong>${escapeHtml(p.name)}</strong> — ${escapeHtml(p.note)}</li>
+              ${q.bookOfTheDead.map(b => `
+                <li><strong>${escapeHtml(b.type)} — ${escapeHtml(b.choice)}:</strong> ${escapeHtml(b.detail)}</li>
               `).join("")}
+              ${q.mercenaries.map(m => `
+                <li><strong>${escapeHtml(m.role)} (${escapeHtml(m.name)}):</strong> ${escapeHtml(m.detail)}</li>
+              `).join("")}
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <article class="ref-card quickref-wide ${openSets ? "is-open" : ""}" data-quickref-fold="sets">
+        <button class="ref-toggle" type="button" aria-expanded="${openSets ? "true" : "false"}">
+          <h2>Horadric Talisman Set Bonuses</h2>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="collapsible-body">
+          <div class="collapsible-inner ref-body-inner">
+            <ul class="tips-list">
+              ${q.setBonuses.map(s => `
+                <li>
+                  <strong>${escapeHtml(s.name)}:</strong>
+                  ${s.tiers.map(t => escapeHtml(t)).join(" · ")}
+                </li>
+              `).join("")}
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <article class="ref-card quickref-wide ${openSources ? "is-open" : ""}" data-quickref-fold="sources">
+        <button class="ref-toggle" type="button" aria-expanded="${openSources ? "true" : "false"}">
+          <h2>Changelog &amp; Build Sources</h2>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="collapsible-body">
+          <div class="collapsible-inner ref-body-inner">
+            <ul class="tips-list">
+              ${q.changelog.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
             </ul>
             <div class="source-links">
               <a class="ext-link" href="${escapeHtml(DATA.meta.sources.mobalytics.url)}" target="_blank" rel="noopener noreferrer">
                 Mobalytics S16 Guide ↗
               </a>
               <a class="ext-link" href="${escapeHtml(DATA.meta.sources.youtube.url)}" target="_blank" rel="noopener noreferrer">
-                S15 Video Guide ↗
+                YouTube Build Video ↗
               </a>
             </div>
-          </div>
-        </div>
-      </article>
-
-      <article class="ref-card quickref-wide ${openTips ? "is-open" : ""}" data-quickref-fold="tips">
-        <button class="ref-toggle" type="button" aria-expanded="${openTips ? "true" : "false"}">
-          <h2>Key Notes &amp; Creator Tips</h2>
-          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <div class="collapsible-body">
-          <div class="collapsible-inner ref-body-inner">
-            <ul class="tips-list">
-              ${q.creatorTips.map(tip => `<li>${escapeHtml(tip)}</li>`).join("")}
-            </ul>
-
-            <details class="s15-details">
-              <summary>${escapeHtml(q.s15VideoNotes.title)}</summary>
-              <p>${escapeHtml(q.s15VideoNotes.summary)}</p>
-              <p><strong>Book of the Dead:</strong> ${escapeHtml(q.s15VideoNotes.bookOfTheDead)}</p>
-              <p><strong>Mercenaries:</strong> ${escapeHtml(q.s15VideoNotes.mercenaries)}</p>
-            </details>
           </div>
         </div>
       </article>
